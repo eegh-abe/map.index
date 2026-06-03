@@ -1,0 +1,207 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>緯度経度 変換ツール</title>
+
+<style>
+body {
+    font-family: sans-serif;
+    padding: 20px;
+    max-width: 900px;
+    margin: auto;
+}
+
+/* 枠 */
+.box {
+    border: 2px solid #4CAF50;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+    background-color: #f9f9f9;
+}
+
+/* 横並び */
+.row {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+/* ラベル */
+.label {
+    width: 60px;
+}
+
+/* 入力 */
+input {
+    width: 260px;
+    height: 38px;
+    font-size: 16px;
+    padding: 5px 8px;
+    border: 2px solid #777;
+    border-radius: 6px;
+}
+
+/* フォーカス */
+input:focus {
+    border-color: #4CAF50;
+    outline: none;
+}
+
+/* DMS */
+.dms input {
+    width: 110px;
+}
+
+/* ボタン */
+button {
+    height: 40px;
+    font-size: 15px;
+    padding: 0 15px;
+    cursor: pointer;
+}
+
+/* Googleボタン */
+.big-btn {
+    width: 100%;
+    height: 50px;
+    font-size: 18px;
+    background-color: #ccc;
+    border: 1px solid #999;
+}
+
+</style>
+</head>
+
+<body>
+
+<h2>緯度経度 変換ツール</h2>
+
+<!-- 10進 -->
+<div class="box">
+<h3>10進</h3>
+
+<div class="row">
+    <span class="label">緯度</span>
+    <input id="lat_dd">
+
+    <span class="label">経度</span>
+    <input id="lon_dd">
+
+    <button onclick="ddToDmsAll()">変換</button>
+</div>
+
+</div>
+
+<!-- 度分秒 -->
+<div class="box">
+<h3>16進（度分秒）</h3>
+
+<div class="row dms">
+    <span class="label">緯度</span>
+    <input id="lat_deg" placeholder="度">
+    <input id="lat_min" placeholder="分">
+    <input id="lat_sec" placeholder="秒">
+</div>
+
+<div class="row dms">
+    <span class="label">経度</span>
+    <input id="lon_deg" placeholder="度">
+    <input id="lon_min" placeholder="分">
+    <input id="lon_sec" placeholder="秒">
+
+    <button onclick="dmsToDdAll()">変換</button>
+</div>
+
+</div>
+
+<!-- Google -->
+<button class="big-btn" onclick="openMap()">Googleマップ</button>
+
+<script>
+
+// ===== 10進 → DMS =====
+function ddToDms(dd) {
+    let deg = Math.floor(dd);
+    let minF = (dd - deg) * 60;
+    let min = Math.floor(minF);
+    let sec = (minF - min) * 60;
+    return {deg, min, sec: sec.toFixed(2)};
+}
+
+// ===== DMS → 10進 =====
+function dmsToDd(d, m, s) {
+    return d + (m / 60) + (s / 3600);
+}
+
+// ===== 10進 → DMS =====
+function ddToDmsAll() {
+
+    let lat = parseFloat(lat_dd.value);
+    let lon = parseFloat(lon_dd.value);
+
+    if (!isNaN(lat)) {
+        let r = ddToDms(lat);
+        lat_deg.value = r.deg;
+        lat_min.value = r.min;
+        lat_sec.value = r.sec;
+    }
+
+    if (!isNaN(lon)) {
+        let r = ddToDms(lon);
+        lon_deg.value = r.deg;
+        lon_min.value = r.min;
+        lon_sec.value = r.sec;
+    }
+}
+
+// ===== DMS → 10進 =====
+function dmsToDdAll() {
+
+    let lat = dmsToDd(
+        parseFloat(lat_deg.value),
+        parseFloat(lat_min.value),
+        parseFloat(lat_sec.value)
+    );
+
+    let lon = dmsToDd(
+        parseFloat(lon_deg.value),
+        parseFloat(lon_min.value),
+        parseFloat(lon_sec.value)
+    );
+
+    if (!isNaN(lat)) lat_dd.value = lat.toFixed(6);
+    if (!isNaN(lon)) lon_dd.value = lon.toFixed(6);
+}
+
+// ===== Googleマップ =====
+function openMap() {
+
+    let lat = lat_dd.value;
+    let lon = lon_dd.value;
+
+    if (!lat || !lon) {
+        lat = dmsToDd(
+            parseFloat(lat_deg.value),
+            parseFloat(lat_min.value),
+            parseFloat(lat_sec.value)
+        );
+
+        lon = dmsToDd(
+            parseFloat(lon_deg.value),
+            parseFloat(lon_min.value),
+            parseFloat(lon_sec.value)
+        );
+    }
+
+    let url = "https://www.google.com/maps?q=" + lat + "," + lon;
+    window.open(url, "_blank");
+}
+
+</script>
+
+</body>
+</html>
