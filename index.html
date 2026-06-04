@@ -13,7 +13,6 @@ body {
     margin: auto;
 }
 
-/* 枠 */
 .box {
     border: 2px solid #4CAF50;
     padding: 20px;
@@ -22,7 +21,6 @@ body {
     background-color: #f9f9f9;
 }
 
-/* 横並び */
 .row {
     display: flex;
     gap: 15px;
@@ -30,33 +28,29 @@ body {
     margin-bottom: 10px;
 }
 
-/* ラベル */
 .label {
     width: 60px;
 }
 
-/* 入力 */
 input {
-    width: 260px;
+    width: 220px;
     height: 38px;
     font-size: 16px;
     padding: 5px 8px;
     border: 2px solid #777;
     border-radius: 6px;
+    text-align: right;
 }
 
-/* フォーカス */
 input:focus {
     border-color: #4CAF50;
     outline: none;
 }
 
-/* DMS */
 .dms input {
-    width: 110px;
+    width: 100px;
 }
 
-/* ボタン */
 button {
     height: 40px;
     font-size: 15px;
@@ -64,7 +58,6 @@ button {
     cursor: pointer;
 }
 
-/* Googleボタン */
 .big-btn {
     width: 100%;
     height: 50px;
@@ -72,7 +65,6 @@ button {
     background-color: #ccc;
     border: 1px solid #999;
 }
-
 </style>
 </head>
 
@@ -92,13 +84,13 @@ button {
     <input id="lon_dd">
 
     <button onclick="ddToDmsAll()">変換</button>
+    <button onclick="clearDD()">クリア</button>
 </div>
-
 </div>
 
 <!-- 度分秒 -->
 <div class="box">
-<h3>16進（度分秒）</h3>
+<h3>度分秒</h3>
 
 <div class="row dms">
     <span class="label">緯度</span>
@@ -114,8 +106,33 @@ button {
     <input id="lon_sec" placeholder="秒">
 
     <button onclick="dmsToDdAll()">変換</button>
+    <button onclick="clearDMS()">クリア</button>
+</div>
 </div>
 
+<!-- 平面直角 -->
+<div class="box">
+<h3>平面直角座標（本格）</h3>
+
+<div class="row">
+    <span class="label">系</span>
+    <select id="zone">
+        <option value="9">第9系（東京）</option>
+        <option value="7">第7系</option>
+        <option value="12">第12系</option>
+    </select>
+
+    <button onclick="convertToPlane()">変換</button>
+</div>
+
+<p>X座標: <span id="x_result"></span></p>
+<p>Y座標: <span id="y_result"></span></p>
+
+</div>
+
+<!-- 全クリア -->
+<div class="box">
+<button onclick="clearAll()">全部クリア</button>
 </div>
 
 <!-- Google -->
@@ -123,7 +140,7 @@ button {
 
 <script>
 
-// ===== 10進 → DMS =====
+// ===== 基本 =====
 function ddToDms(dd) {
     let deg = Math.floor(dd);
     let minF = (dd - deg) * 60;
@@ -132,14 +149,12 @@ function ddToDms(dd) {
     return {deg, min, sec: sec.toFixed(2)};
 }
 
-// ===== DMS → 10進 =====
 function dmsToDd(d, m, s) {
-    return d + (m / 60) + (s / 3600);
+    return Number(d) + (Number(m) / 60) + (Number(s) / 3600);
 }
 
-// ===== 10進 → DMS =====
+// ===== 変換 =====
 function ddToDmsAll() {
-
     let lat = parseFloat(lat_dd.value);
     let lon = parseFloat(lon_dd.value);
 
@@ -158,47 +173,74 @@ function ddToDmsAll() {
     }
 }
 
-// ===== DMS → 10進 =====
 function dmsToDdAll() {
-
-    let lat = dmsToDd(
-        parseFloat(lat_deg.value),
-        parseFloat(lat_min.value),
-        parseFloat(lat_sec.value)
-    );
-
-    let lon = dmsToDd(
-        parseFloat(lon_deg.value),
-        parseFloat(lon_min.value),
-        parseFloat(lon_sec.value)
-    );
+    let lat = dmsToDd(lat_deg.value, lat_min.value, lat_sec.value);
+    let lon = dmsToDd(lon_deg.value, lon_min.value, lon_sec.value);
 
     if (!isNaN(lat)) lat_dd.value = lat.toFixed(6);
     if (!isNaN(lon)) lon_dd.value = lon.toFixed(6);
 }
 
-// ===== Googleマップ =====
+// ===== Google =====
 function openMap() {
-
     let lat = lat_dd.value;
     let lon = lon_dd.value;
 
     if (!lat || !lon) {
-        lat = dmsToDd(
-            parseFloat(lat_deg.value),
-            parseFloat(lat_min.value),
-            parseFloat(lat_sec.value)
-        );
-
-        lon = dmsToDd(
-            parseFloat(lon_deg.value),
-            parseFloat(lon_min.value),
-            parseFloat(lon_sec.value)
-        );
+        lat = dmsToDd(lat_deg.value, lat_min.value, lat_sec.value);
+        lon = dmsToDd(lon_deg.value, lon_min.value, lon_sec.value);
     }
 
-    let url = "https://www.google.com/maps?q=" + lat + "," + lon;
-    window.open(url, "_blank");
+    window.open("https://www.google.com/maps?q=" + lat + "," + lon);
+}
+
+// ===== 平面直角 =====
+function convertToPlane() {
+
+    let lat = parseFloat(lat_dd.value) * Math.PI / 180;
+    let lon = parseFloat(lon_dd.value) * Math.PI / 180;
+    let z = {
+        9: {lat0: 36*Math.PI/180, lon0: (139+50/60)*Math.PI/180},
+        7: {lat0: 36*Math.PI/180, lon0: (137+10/60)*Math.PI/180},
+        12:{lat0: 44*Math.PI/180, lon0: (142+15/60)*Math.PI/180}
+    }[zone.value];
+
+    const a = 6378137, f = 1/298.257222101, m0=0.9999;
+    const e2 = 2*f-f*f;
+
+    const sinLat=Math.sin(lat), cosLat=Math.cos(lat);
+    const N=a/Math.sqrt(1-e2*sinLat*sinLat);
+    const A=(lon-z.lon0)*cosLat;
+
+    const M=a*((1-e2/4)*lat - (3*e2/8)*Math.sin(2*lat));
+
+    let X = m0*(M + N*Math.tan(lat)*(A*A/2));
+    let Y = m0*N*A;
+
+    x_result.innerText = X.toFixed(3);
+    y_result.innerText = Y.toFixed(3);
+}
+
+// ===== クリア =====
+function clearDD() {
+    lat_dd.value = "";
+    lon_dd.value = "";
+}
+
+function clearDMS() {
+    lat_deg.value = "";
+    lat_min.value = "";
+    lat_sec.value = "";
+    lon_deg.value = "";
+    lon_min.value = "";
+    lon_sec.value = "";
+}
+
+function clearAll() {
+    clearDD();
+    clearDMS();
+    x_result.innerText = "";
+    y_result.innerText = "";
 }
 
 </script>
